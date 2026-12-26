@@ -55,6 +55,25 @@
   }
   .copy-btn:hover { border-color: var(--accent-1); }
   .file-info { font-size: 12px; color: var(--text-muted); margin-top: 10px; font-weight: 300; }
+
+  .dropzone {
+    display: block; padding: 28px 20px;
+    border: 1.5px dashed var(--surface-border);
+    border-color: color-mix(in srgb, var(--text-muted) 60%, transparent);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    text-align: center; cursor: pointer;
+    transition: all .25s;
+  }
+  .dropzone:hover, .dropzone.drag-over {
+    border-color: var(--accent-1);
+    background: var(--accent-light);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .dz-icon { font-size: 30px; line-height: 1; margin-bottom: 10px; }
+  .dz-main { font-size: 15px; font-weight: 700; }
+  .dz-sub { font-size: 12px; color: var(--text-muted); font-weight: 300; margin-top: 4px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -91,7 +110,12 @@
   <div class="glass section-card">
     <div class="card-title">文件哈希</div>
     <p class="card-hint">选择任意文件，算出它的 MD5 与 SHA 系列。文件只在本机读取，不上传。</p>
-    <input type="file" id="fileInput" />
+    <label class="dropzone" id="dropzone" for="fileInput">
+      <div class="dz-icon">📁</div>
+      <div class="dz-main">点击选择文件，或把文件拖到这里</div>
+      <div class="dz-sub">仅在本机读取，不上传</div>
+    </label>
+    <input type="file" id="fileInput" class="visually-hidden" />
     <div class="file-info" id="fileInfo"></div>
     <div id="fileResults"></div>
   </div>
@@ -256,15 +280,36 @@
     computeHashes(bytes, document.getElementById("textResults"));
   }
 
-  document.getElementById("fileInput").addEventListener("change", async function () {
-    const f = this.files && this.files[0];
+  async function handleFile(f) {
     if (!f) return;
     const sizeStr = f.size >= 1048576
       ? (f.size / 1048576).toFixed(2) + " MB"
       : (f.size / 1024).toFixed(1) + " KB";
     document.getElementById("fileInfo").textContent = f.name + " · " + sizeStr;
+    const dzMain = document.querySelector(".dz-main");
+    if (dzMain) dzMain.textContent = "已选择：" + f.name;
     const bytes = new Uint8Array(await f.arrayBuffer());
     computeHashes(bytes, document.getElementById("fileResults"));
+  }
+
+  document.getElementById("fileInput").addEventListener("change", function () {
+    handleFile(this.files && this.files[0]);
+  });
+
+  const dropzone = document.getElementById("dropzone");
+  ["dragenter", "dragover"].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      dropzone.classList.add("drag-over");
+    });
+  });
+  dropzone.addEventListener("dragleave", function (e) {
+    if (!dropzone.contains(e.relatedTarget)) dropzone.classList.remove("drag-over");
+  });
+  dropzone.addEventListener("drop", function (e) {
+    e.preventDefault();
+    dropzone.classList.remove("drag-over");
+    handleFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
   });
 
   async function computeHmac() {
