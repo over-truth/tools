@@ -1,0 +1,102 @@
+<!doctype html>
+<!--
+  新工具模板 —— 复制本文件使用：
+  1. 复制为 tools/<your-slug>.html（英文 slug，见下）
+  2. 改标题、面包屑文字、输入项；把 calculate() 写成你的计算逻辑
+  3. 在根目录 tools.js 的 TOOLS 数组里加一行登记
+  4. 提交并推送，GitHub Pages 会自动更新
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>新工具名（改这里）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/site.css" />
+<style>
+  /* 本页特有样式放这里；通用组件（变量/背景/glass/输入框/按钮/面包屑）已在 assets/site.css */
+  body { padding: 16px; padding-bottom: 48px; }
+  @media (min-width: 769px) { body { padding: 32px 24px 60px; } }
+  #results { display: none; }
+  .result-box { padding: 24px; }
+</style>
+</head>
+<body>
+
+<div class="bg-canvas">
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+</div>
+<div class="grain"></div>
+
+<div class="container">
+  <div class="breadcrumb">
+    <a href="../index.html">工具集</a>
+    <span class="sep">/</span>
+    <span>新工具名（改这里）</span>
+  </div>
+
+  <div class="header">
+    <h1><span class="highlight">新工具</span>名（改这里）</h1>
+    <p>一句话副标题</p>
+  </div>
+
+  <!-- Input Card -->
+  <div class="glass input-card">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>示例输入 <span>说明写在这里</span></label>
+        <div class="input-wrap">
+          <input type="number" id="exampleInput" placeholder="0" />
+        </div>
+      </div>
+      <div class="btn-wrap">
+        <button class="btn" onclick="calculate()">开始计算</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="glass result-box" id="resultBox">结果显示在这里</div>
+  </div>
+</div>
+
+<script>
+  /* 输入持久化：改 LS_PREFIX 为本工具 slug 后，
+     loadValues(ids) 读回上次输入，bindPersist(ids) 在输入时自动存回 localStorage。
+     个人数据只留在本机浏览器，不进仓库。 */
+  const LS_PREFIX = "tool:your-slug:";
+  function loadValues(ids) {
+    ids.forEach(function (id) {
+      try {
+        const v = localStorage.getItem(LS_PREFIX + id);
+        if (v !== null) document.getElementById(id).value = v;
+      } catch (e) { /* 隐私模式等情况下静默跳过 */ }
+    });
+  }
+  function bindPersist(ids) {
+    ids.forEach(function (id) {
+      const el = document.getElementById(id);
+      el.addEventListener("input", function () {
+        try { localStorage.setItem(LS_PREFIX + id, el.value); } catch (e) {}
+      });
+    });
+  }
+
+  const PERSIST_IDS = ["exampleInput"]; // 改成你所有输入框的 id
+  loadValues(PERSIST_IDS);
+  bindPersist(PERSIST_IDS);
+
+  function calculate() {
+    const v = document.getElementById("exampleInput").value;
+    // TODO: 写你的计算逻辑，把结果写进 #resultBox
+    document.getElementById("resultBox").textContent = "输入了：" + v;
+    document.getElementById("results").style.display = "block";
+  }
+</script>
+</body>
+</html>

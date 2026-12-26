@@ -25,9 +25,21 @@ npx serve .
 
 | 文件 | 说明 |
 |---|---|
-| `index.html` | 首页导航 |
-| `年假发放.html` | 年假发放追踪器 |
+| `index.html` | 首页导航（卡片由 `tools.js` 渲染） |
+| `tools.js` | 工具清单，加工具在这里登记一行 |
+| `assets/site.css` | 共享样式（CSS 变量、玻璃卡、表单、按钮、面包屑） |
+| `tools/annual-leave.html` | 年假发放追踪器 |
+| `tools/_template.html` | 新工具模板，复制它开新工具 |
+| `年假发放.html` | 旧地址跳转桩，指向 `tools/annual-leave.html` |
 | `LICENSE` | Apache License 2.0 |
+
+## 加一个自己的工具
+
+1. 复制 `tools/_template.html` 为 `tools/<英文slug>.html`，改标题与计算逻辑（模板含本地存储助手，输入自动留在本机浏览器）。
+2. 在 `tools.js` 的 `TOOLS` 数组里加一行登记（标题、简介、图标、标签、路径）。
+3. 提交并推送，GitHub Pages 自动更新；本地双击 `index.html` 也能直接用，无需任何构建。
+
+约定：文件名用英文 slug（页面标题仍用中文）；默认值写通用值，个人数据不写进仓库。
 
 ## 许可证
 
