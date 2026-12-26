@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>养老金估算器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/site.css" />
+<style>
+  body { padding: 16px; padding-bottom: 48px; }
+  @media (min-width: 769px) { body { padding: 32px 24px 60px; } }
+
+  select {
+    width: 100%; padding: 12px 14px;
+    border: 1.5px solid var(--surface-border);
+    border-radius: var(--radius-sm);
+    font-size: 15px; font-family: inherit;
+    background: var(--bg);
+    color: var(--text-primary);
+    outline: none;
+    transition: all .25s;
+    appearance: none; -webkit-appearance: none;
+  }
+  select:focus { border-color: var(--accent-1); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+  .policy-note {
+    font-size: 12px; color: var(--text-muted); line-height: 1.7;
+    margin: 0 4px 20px; font-weight: 300;
+  }
+
+  #results { display: none; }
+  .total-box { padding: 24px; margin-bottom: 16px; text-align: center; }
+  .total-label { font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: .05em; }
+  .total-value { font-size: 38px; font-weight: 900; line-height: 1.2; margin: 6px 0 2px; }
+  .total-value .unit { font-size: 15px; font-weight: 700; color: var(--text-secondary); }
+  .total-sub { font-size: 12px; color: var(--text-muted); font-weight: 300; }
+
+  .breakdown { padding: 20px 24px; margin-bottom: 16px; }
+  .bar-row { margin-bottom: 14px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .bar-head .amt { font-weight: 800; }
+  .bar-track { height: 8px; background: var(--bg-secondary); border-radius: 100px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; border-radius: 100px; transition: width .6s cubic-bezier(0.16,1,0.3,1); }
+  .fill-base { background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); }
+  .fill-acct { background: linear-gradient(90deg, var(--success), #7ed3a8); }
+  .fill-trans { background: linear-gradient(90deg, var(--warning), #e8c47a); }
+
+  .summary-box {
+    font-size: 13px; font-weight: 300; color: var(--text-secondary);
+    text-align: center; padding: 16px 20px; line-height: 1.8;
+  }
+  .summary-box strong { font-weight: 700; color: var(--text-primary); }
+</style>
+</head>
+<body>
+
+<div class="bg-canvas">
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+</div>
+<div class="grain"></div>
+
+<div class="container">
+  <div class="breadcrumb">
+    <a href="../index.html">工具集</a>
+    <span class="sep">/</span>
+    <span>养老金估算器</span>
+  </div>
+
+  <div class="header">
+    <h1><span class="highlight">养老金</span>估算器</h1>
+    <p>跟着公式算一遍：退休后每月大约能领多少</p>
+  </div>
+
+  <!-- Input Card -->
+  <div class="glass input-card">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>预计退休年龄 <span>延时改革后男63/女干部58/女工人55周岁，可弹性±3年，按你的实际打算选</span></label>
+        <select id="retireAge">
+          <option value="50">50 周岁</option>
+          <option value="51">51 周岁</option>
+          <option value="52">52 周岁</option>
+          <option value="53">53 周岁</option>
+          <option value="54">54 周岁</option>
+          <option value="55">55 周岁</option>
+          <option value="56">56 周岁</option>
+          <option value="57">57 周岁</option>
+          <option value="58">58 周岁</option>
+          <option value="59">59 周岁</option>
+          <option value="60" selected>60 周岁</option>
+          <option value="61">61 周岁</option>
+          <option value="62">62 周岁</option>
+          <option value="63">63 周岁</option>
+          <option value="64">64 周岁</option>
+          <option value="65">65 周岁</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>计发月数 <span>随退休年龄自动匹配（国发〔2005〕38号附件），也可手动改</span></label>
+        <div class="input-wrap">
+          <input type="number" id="payMonths" value="139" min="1" step="1" inputmode="numeric" />
+          <span class="unit">个月</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>实际缴费年限 <span>不含视同缴费年限，可填小数</span></label>
+        <div class="input-wrap">
+          <input type="number" id="paidYears" value="30" min="0" step="0.5" inputmode="decimal" />
+          <span class="unit">年</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>视同缴费年限 <span>没有填 0</span></label>
+        <div class="input-wrap">
+          <input type="number" id="deemedYears" value="0" min="0" step="0.5" inputmode="decimal" />
+          <span class="unit">年</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>平均缴费指数 <span>1 为与社平相当，约在 0.6～3 之间</span></label>
+        <div class="input-wrap">
+          <input type="number" id="wageIndex" value="1" min="0" max="3" step="0.05" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>退休时社平工资 <span>参保地公布的计发基数，默认值仅为示例</span></label>
+        <div class="input-wrap">
+          <input type="number" id="avgWage" value="8000" min="0" step="100" inputmode="numeric" />
+          <span class="unit">元/月</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>个人账户储存额 <span>退休时账户累计额（含利息），可用当前余额加今后年缴入额估算</span></label>
+        <div class="input-wrap">
+          <input type="number" id="accountBalance" value="150000" min="0" step="1000" inputmode="numeric" />
+          <span class="unit">元</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>过渡性系数 <span>各省不同（常见 1.2%～1.3%），视同为 0 时不影响</span></label>
+        <div class="input-wrap">
+          <input type="number" id="transCoeff" value="1.3" min="0" step="0.1" inputmode="decimal" />
+          <span class="unit">%/年</span>
+        </div>
+      </div>
+      <div class="btn-wrap">
+        <button class="btn" onclick="calculate()">估算月养老金</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="policy-note">公式依据国发〔2005〕38号：基本养老金 = 基础养老金 + 个人账户养老金（有视同缴费年限的再加过渡性养老金）。社平工资、计发月数、过渡系数都可能随政策调整，本页默认值仅为示例，请按参保地最新公布修改；计算结果仅作估算参考，实际待遇以社保经办机构核定为准。</p>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="glass total-box">
+      <div class="total-label">每月基本养老金估算</div>
+      <div class="total-value"><span id="totalPension">0</span> <span class="unit">元/月</span></div>
+      <div class="total-sub" id="replaceRate"></div>
+    </div>
+    <div class="glass breakdown">
+      <div class="bar-row">
+        <div class="bar-head"><span>基础养老金</span><span class="amt" id="baseAmt">0 元</span></div>
+        <div class="bar-track"><div class="bar-fill fill-base" id="baseBar"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-head"><span>个人账户养老金</span><span class="amt" id="acctAmt">0 元</span></div>
+        <div class="bar-track"><div class="bar-fill fill-acct" id="acctBar"></div></div>
+      </div>
+      <div class="bar-row" id="transRow" style="display:none">
+        <div class="bar-head"><span>过渡性养老金</span><span class="amt" id="transAmt">0 元</span></div>
+        <div class="bar-track"><div class="bar-fill fill-trans" id="transBar"></div></div>
+      </div>
+    </div>
+    <div class="glass summary-box" id="summaryBox"></div>
+  </div>
+</div>
+
+<script>
+  /* 个人账户养老金计发月数表（国发〔2005〕38号附件，50～65 岁节选自完整表）。
+     政策若出台新表，只需改这里这张表；页面上也可以手动改计发月数覆盖它。 */
+  const PAY_MONTHS = {
+    50: 195, 51: 190, 52: 185, 53: 180, 54: 175, 55: 170,
+    56: 164, 57: 158, 58: 152, 59: 145, 60: 139, 61: 132,
+    62: 125, 63: 117, 64: 109, 65: 101
+  };
+
+  /* 输入持久化：填过的值存 localStorage（本机浏览器），下次打开自动恢复 */
+  const LS_PREFIX = "tool:pension:";
+  function loadValues(ids) {
+    ids.forEach(function (id) {
+      try {
+        const v = localStorage.getItem(LS_PREFIX + id);
+        if (v !== null) document.getElementById(id).value = v;
+      } catch (e) { /* 隐私模式等情况下静默跳过 */ }
+    });
+  }
+  function bindPersist(ids) {
+    ids.forEach(function (id) {
+      const el = document.getElementById(id);
+      el.addEventListener("input", function () {
+        try { localStorage.setItem(LS_PREFIX + id, el.value); } catch (e) {}
+      });
+      el.addEventListener("change", function () {
+        try { localStorage.setItem(LS_PREFIX + id, el.value); } catch (e) {}
+      });
+    });
+  }
+
+  const PERSIST_IDS = ["retireAge", "payMonths", "paidYears", "deemedYears", "wageIndex", "avgWage", "accountBalance", "transCoeff"];
+  loadValues(PERSIST_IDS);
+  bindPersist(PERSIST_IDS);
+
+  /* 手动改过计发月数后，不再被退休年龄自动覆盖 */
+  let payMonthsManual = false;
+  document.getElementById("payMonths").addEventListener("input", function () { payMonthsManual = true; });
+  document.getElementById("retireAge").addEventListener("change", function () {
+    if (payMonthsManual) return;
+    const m = PAY_MONTHS[this.value];
+    if (m) {
+      const el = document.getElementById("payMonths");
+      el.value = m;
+      try { localStorage.setItem(LS_PREFIX + "payMonths", String(m)); } catch (e) {}
+    }
+  });
+
+  function fmt(n) { return Math.round(n).toLocaleString("zh-CN"); }
+
+  function calculate() {
+    const months = parseFloat(document.getElementById("payMonths").value) || 0;
+    const paid = parseFloat(document.getElementById("paidYears").value) || 0;
+    const deemed = parseFloat(document.getElementById("deemedYears").value) || 0;
+    const idx = parseFloat(document.getElementById("wageIndex").value) || 0;
+    const avg = parseFloat(document.getElementById("avgWage").value) || 0;
+    const acct = parseFloat(document.getElementById("accountBalance").value) || 0;
+    const coeff = parseFloat(document.getElementById("transCoeff").value) || 0;
+
+    if (months <= 0 || avg <= 0) return alert("请填写计发月数与社平工资");
+    if (paid + deemed <= 0) return alert("请填写缴费年限");
+
+    const totalYears = paid + deemed;
+    const indexed = avg * idx;
+    const base = (avg + indexed) / 2 * totalYears * 0.01;
+    const personal = acct / months;
+    const trans = deemed > 0 ? indexed * deemed * (coeff / 100) : 0;
+    const total = base + personal + trans;
+
+    document.getElementById("totalPension").textContent = fmt(total);
+    document.getElementById("replaceRate").textContent =
+      "约为退休时社平工资的 " + (total / avg * 100).toFixed(1) + "%";
+    document.getElementById("baseAmt").textContent = fmt(base) + " 元";
+    document.getElementById("acctAmt").textContent = fmt(personal) + " 元";
+    document.getElementById("baseBar").style.width = (total > 0 ? base / total * 100 : 0) + "%";
+    document.getElementById("acctBar").style.width = (total > 0 ? personal / total * 100 : 0) + "%";
+
+    const transRow = document.getElementById("transRow");
+    if (deemed > 0 && trans > 0) {
+      transRow.style.display = "block";
+      document.getElementById("transAmt").textContent = fmt(trans) + " 元";
+      document.getElementById("transBar").style.width = (total > 0 ? trans / total * 100 : 0) + "%";
+    } else {
+      transRow.style.display = "none";
+    }
+
+    let html =
+      "本人指数化月平均缴费工资 = " + fmt(avg) + " × " + idx.toFixed(2) + " = <strong>" + fmt(indexed) + " 元</strong><br>" +
+      "基础养老金 =（" + fmt(avg) + " + " + fmt(indexed) + "）÷2 × " + totalYears + " 年 × 1% = <strong>" + fmt(base) + " 元</strong><br>" +
+      "个人账户养老金 = " + fmt(acct) + " ÷ " + months + " = <strong>" + fmt(personal) + " 元</strong>";
+    if (deemed > 0 && trans > 0) {
+      html += "<br>过渡性养老金 = " + fmt(indexed) + " × " + deemed + " 年 × " + coeff + "% = <strong>" + fmt(trans) + " 元</strong>";
+    }
+    if (totalYears < 15) {
+      html += "<br>累计缴费年限不满 15 年，目前不符合按月领取基本养老金条件（最低缴费年限自 2030 年起由 15 年逐步提高至 20 年），此结果仅为公式演示。";
+    }
+    document.getElementById("summaryBox").innerHTML = html;
+
+    document.getElementById("results").style.display = "block";
+    document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+</script>
+</body>
+</html>
