@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>哈希工具箱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/site.css" />
+<style>
+  body { padding: 16px; padding-bottom: 48px; }
+  @media (min-width: 769px) { body { padding: 32px 24px 60px; } }
+
+  textarea, select {
+    width: 100%; padding: 12px 14px;
+    border: 1.5px solid var(--surface-border);
+    border-radius: var(--radius-sm);
+    font-size: 15px; font-family: inherit;
+    background: var(--bg);
+    color: var(--text-primary);
+    outline: none;
+    transition: all .25s;
+    appearance: none; -webkit-appearance: none;
+  }
+  textarea { resize: vertical; }
+  textarea:focus, select:focus { border-color: var(--accent-1); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+  .section-card { padding: 24px; margin-bottom: 24px; }
+  @media (min-width: 769px) { .section-card { padding: 28px; } }
+  .card-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .card-hint { font-size: 12px; color: var(--text-muted); font-weight: 300; margin-bottom: 16px; }
+  .section-card .btn { margin-top: 16px; }
+
+  .hash-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--surface-border);
+  }
+  .hash-row:last-child { border-bottom: none; }
+  .hash-algo { min-width: 72px; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .hash-val {
+    flex: 1; min-width: 0;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 13px; color: var(--text-secondary);
+    word-break: break-all;
+  }
+  .copy-btn {
+    padding: 6px 12px; flex-shrink: 0;
+    border: 1px solid var(--surface-border);
+    background: var(--bg); color: var(--accent-1);
+    border-radius: 8px; cursor: pointer;
+    font-size: 12px; font-weight: 700; font-family: inherit;
+    transition: all .2s;
+  }
+  .copy-btn:hover { border-color: var(--accent-1); }
+  .file-info { font-size: 12px; color: var(--text-muted); margin-top: 10px; font-weight: 300; }
+</style>
+</head>
+<body>
+
+<div class="bg-canvas">
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+</div>
+<div class="grain"></div>
+
+<div class="container">
+  <div class="breadcrumb">
+    <a href="../index.html">工具集</a>
+    <span class="sep">/</span>
+    <span>哈希工具箱</span>
+  </div>
+
+  <div class="header">
+    <h1><span class="highlight">哈希</span>工具箱</h1>
+    <p>MD5、SHA 系列与 HMAC —— 文本和文件都在本地计算，不上传</p>
+  </div>
+
+  <!-- 文本哈希 -->
+  <div class="glass section-card">
+    <div class="card-title">文本哈希</div>
+    <p class="card-hint">输入任意文本（含空字符串），一次算出全部算法的结果，每行可一键复制。</p>
+    <textarea id="textInput" rows="4" spellcheck="false" placeholder="在这里粘贴或输入文本"></textarea>
+    <button class="btn" onclick="computeText()">计算哈希</button>
+    <div id="textResults"></div>
+  </div>
+
+  <!-- 文件哈希 -->
+  <div class="glass section-card">
+    <div class="card-title">文件哈希</div>
+    <p class="card-hint">选择任意文件，算出它的 MD5 与 SHA 系列。文件只在本机读取，不上传。</p>
+    <input type="file" id="fileInput" />
+    <div class="file-info" id="fileInfo"></div>
+    <div id="fileResults"></div>
+  </div>
+
+  <!-- HMAC -->
+  <div class="glass section-card">
+    <div class="card-title">HMAC</div>
+    <p class="card-hint">用密钥对消息签名（常用于接口鉴权），输出十六进制结果。</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>密钥</label>
+        <input type="text" id="hmacKey" spellcheck="false" placeholder="HMAC 密钥" />
+      </div>
+      <div class="form-group">
+        <label>消息</label>
+        <input type="text" id="hmacMsg" spellcheck="false" placeholder="要签名的消息" />
+      </div>
+      <div class="form-group">
+        <label>算法</label>
+        <select id="hmacAlgo">
+          <option value="SHA-256" selected>SHA-256</option>
+          <option value="SHA-512">SHA-512</option>
+          <option value="SHA-1">SHA-1</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" onclick="computeHmac()">计算 HMAC</button>
+    <div id="hmacResults"></div>
+  </div>
+
+  <p class="card-hint" style="margin:0 4px;">出于安全考虑，本页输入不会被保存：刷新或关掉页面即清空，请勿把密钥当长期存储用。</p>
+</div>
+
+<script>
+  /* ───────── MD5（纯 JS 字节实现，因为 WebCrypto 不提供 MD5） ───────── */
+  function md5Bytes(bytes) {
+    function leftRotate(x, c) { return (x << c) | (x >>> (32 - c)); }
+    const S = [7,12,17,22, 7,12,17,22, 7,12,17,22, 7,12,17,22,
+               5,9,14,20,  5,9,14,20,  5,9,14,20,  5,9,14,20,
+               4,11,16,23, 4,11,16,23, 4,11,16,23, 4,11,16,23,
+               6,10,15,21, 6,10,15,21, 6,10,15,21, 6,10,15,21];
+    const K = [];
+    for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+
+    const origLen = bytes.length;
+    const bitLenLo = (origLen << 3) >>> 0;
+    const bitLenHi = Math.floor(origLen / 536870912) >>> 0;
+    let paddedLen = origLen + 1;
+    while (paddedLen % 64 !== 56) paddedLen++;
+    const msg = new Uint8Array(paddedLen + 8);
+    msg.set(bytes);
+    msg[origLen] = 0x80;
+    const dv = new DataView(msg.buffer);
+    dv.setUint32(paddedLen, bitLenLo, true);
+    dv.setUint32(paddedLen + 4, bitLenHi, true);
+
+    let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+    const M = new Array(16);
+    for (let off = 0; off < msg.length; off += 64) {
+      for (let j = 0; j < 16; j++) M[j] = dv.getUint32(off + j * 4, true);
+      let a = a0, b = b0, c = c0, d = d0;
+      for (let i = 0; i < 64; i++) {
+        let f, g;
+        if (i < 16)      { f = (b & c) | (~b & d);       g = i; }
+        else if (i < 32) { f = (d & b) | (~d & c);       g = (5 * i + 1) % 16; }
+        else if (i < 48) { f = b ^ c ^ d;                g = (3 * i + 5) % 16; }
+        else             { f = c ^ (b | ~d);             g = (7 * i) % 16; }
+        const tmp = d;
+        d = c;
+        c = b;
+        b = (b + leftRotate((a + f + K[i] + M[g]) >>> 0, S[i])) >>> 0;
+        a = tmp;
+      }
+      a0 = (a0 + a) >>> 0;
+      b0 = (b0 + b) >>> 0;
+      c0 = (c0 + c) >>> 0;
+      d0 = (d0 + d) >>> 0;
+    }
+    const words = [a0, b0, c0, d0];
+    let out = "";
+    for (const w of words) {
+      for (let z = 0; z < 4; z++) {
+        out += ((w >>> (z * 8)) & 0xff).toString(16).padStart(2, "0");
+      }
+    }
+    return out;
+  }
+
+  /* ───────── SHA 系列（WebCrypto，需 HTTPS 或 localhost） ───────── */
+  async function shaHex(algo, bytes) {
+    const buf = await crypto.subtle.digest(algo, bytes);
+    const arr = new Uint8Array(buf);
+    let out = "";
+    for (const b of arr) out += b.toString(16).padStart(2, "0");
+    return out;
+  }
+
+  /* ───────── 结果行与复制 ───────── */
+  function appendRow(container, algo, value) {
+    const row = document.createElement("div");
+    row.className = "hash-row";
+    const name = document.createElement("span");
+    name.className = "hash-algo";
+    name.textContent = algo;
+    const code = document.createElement("code");
+    code.className = "hash-val";
+    code.textContent = value;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "copy-btn";
+    btn.textContent = "复制";
+    btn.dataset.copy = value;
+    row.appendChild(name);
+    row.appendChild(code);
+    row.appendChild(btn);
+    container.appendChild(row);
+  }
+
+  function fallbackCopy(txt, done) {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    done();
+  }
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest ? e.target.closest(".copy-btn") : null;
+    if (!btn) return;
+    const txt = btn.dataset.copy || "";
+    function done() {
+      const old = btn.textContent;
+      btn.textContent = "已复制";
+      setTimeout(function () { btn.textContent = old; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(function () { fallbackCopy(txt, done); });
+    } else {
+      fallbackCopy(txt, done);
+    }
+  });
+
+  /* ───────── 三个计算入口 ───────── */
+  async function computeHashes(bytes, container) {
+    container.innerHTML = "";
+    appendRow(container, "MD5", md5Bytes(bytes));
+    const algos = [["SHA-1", "SHA-1"], ["SHA-256", "SHA-256"], ["SHA-512", "SHA-512"]];
+    for (const pair of algos) {
+      try {
+        appendRow(container, pair[0], await shaHex(pair[1], bytes));
+      } catch (e) {
+        appendRow(container, pair[0], "不可用：SHA 需要通过 localhost 或 HTTPS 打开页面");
+      }
+    }
+  }
+
+  function computeText() {
+    const text = document.getElementById("textInput").value;
+    const bytes = new TextEncoder().encode(text);
+    computeHashes(bytes, document.getElementById("textResults"));
+  }
+
+  document.getElementById("fileInput").addEventListener("change", async function () {
+    const f = this.files && this.files[0];
+    if (!f) return;
+    const sizeStr = f.size >= 1048576
+      ? (f.size / 1048576).toFixed(2) + " MB"
+      : (f.size / 1024).toFixed(1) + " KB";
+    document.getElementById("fileInfo").textContent = f.name + " · " + sizeStr;
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    computeHashes(bytes, document.getElementById("fileResults"));
+  });
+
+  async function computeHmac() {
+    const algo = document.getElementById("hmacAlgo").value;
+    const keyBytes = new TextEncoder().encode(document.getElementById("hmacKey").value);
+    const msgBytes = new TextEncoder().encode(document.getElementById("hmacMsg").value);
+    const container = document.getElementById("hmacResults");
+    container.innerHTML = "";
+    try {
+      const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: algo }, false, ["sign"]);
+      const sig = await crypto.subtle.sign("HMAC", key, msgBytes);
+      const arr = new Uint8Array(sig);
+      let out = "";
+      for (const b of arr) out += b.toString(16).padStart(2, "0");
+      appendRow(container, "HMAC-" + algo.replace("SHA-", ""), out);
+    } catch (e) {
+      appendRow(container, "HMAC", "不可用：需要通过 localhost 或 HTTPS 打开页面");
+    }
+  }
+</script>
+</body>
+</html>

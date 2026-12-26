@@ -17,6 +17,12 @@
 
 输入预计退休年龄、缴费年限、平均缴费指数、退休时社平工资与个人账户储存额，按「基础养老金＋个人账户养老金」公式（国发〔2005〕38号）估算退休后的月基本养老金。易变参数（计发月数、社平）全部可改，默认值仅为示例。
 
+### 哈希工具箱
+
+文本哈希（MD5、SHA-1、SHA-256、SHA-512）、文件哈希与 HMAC 计算，全部在浏览器本地完成，每行结果可一键复制。出于安全考虑，输入不会存入浏览器，刷新即清。
+
+注：SHA 系列使用 WebCrypto，需要通过本地服务器（localhost）或 HTTPS 打开；MD5 为纯 JS 实现，任何环境可用。
+
 ## 本地使用
 
 直接用浏览器打开 `index.html`，或起一个静态服务器：
@@ -34,6 +40,7 @@ npx serve .
 | `assets/site.css` | 共享样式（CSS 变量、玻璃卡、表单、按钮、面包屑） |
 | `tools/annual-leave.html` | 年假发放追踪器 |
 | `tools/pension.html` | 养老金估算器 |
+| `tools/hash.html` | 哈希工具箱（MD5 / SHA / HMAC） |
 | `tools/_template.html` | 新工具模板，复制它开新工具 |
 | `年假发放.html` | 旧地址跳转桩，指向 `tools/annual-leave.html` |
 | `LICENSE` | Apache License 2.0 |

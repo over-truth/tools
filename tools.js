@@ -15,6 +15,13 @@ const TOOLS = [
     desc: "按基础养老金＋个人账户养老金公式估算退休后每月能领多少：缴费年限、平均指数、社平与计发月数全部可改，输入自动留在本机。",
     tags: ["养老", "计算"],
   },
+  {
+    file: "tools/hash.html",
+    icon: "🔐",
+    title: "哈希工具箱",
+    desc: "MD5、SHA-1/256/512、文件哈希与 HMAC——粘贴文本或选个文件，本地一次算出全部结果，一键复制。",
+    tags: ["开发", "哈希"],
+  },
 ];
 
 const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
